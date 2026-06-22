@@ -205,22 +205,49 @@ function sameOrigin(a, b) {
   return a.protocol === b.protocol && a.host === b.host;
 }
 
+
+function removeHeader(headers, name) {
+  const lower = name.toLowerCase();
+  for (const key of Object.keys(headers)) {
+    if (key.toLowerCase() === lower) delete headers[key];
+  }
+}
+
+function requestHasBody(method, body) {
+  return method !== "GET" && method !== "HEAD" && body !== undefined && body !== null;
+}
+
+function bodyLength(body) {
+  if (Buffer.isBuffer(body)) return body.length;
+  if (body instanceof Uint8Array) return body.byteLength;
+  if (body instanceof ArrayBuffer) return body.byteLength;
+  if (typeof body === "string") return Buffer.byteLength(body);
+  return Buffer.byteLength(String(body));
+}
+
 function requestOnce(targetUrl, method, headers, body) {
   return new Promise((resolve, reject) => {
     const mod = targetUrl.protocol === "https:" ? https : http;
+    const hasBody = requestHasBody(method, body);
+    const forwardHeaders = { ...(headers || {}) };
+
+    removeHeader(forwardHeaders, "host");
+    removeHeader(forwardHeaders, "connection");
+    removeHeader(forwardHeaders, "transfer-encoding");
+    removeHeader(forwardHeaders, "content-length");
+
+    if (hasBody) {
+      forwardHeaders["Content-Length"] = String(bodyLength(body));
+    }
+
     const req = mod.request(
       targetUrl,
-      { method, headers, lookup: safeLookup },
+      { method, headers: forwardHeaders, lookup: safeLookup },
       resolve,
     );
 
     req.on("error", reject);
-
-    if (body && method !== "GET" && method !== "HEAD") {
-      req.write(body);
-    }
-
-    req.end();
+    hasBody ? req.end(body) : req.end();
   });
 }
 
