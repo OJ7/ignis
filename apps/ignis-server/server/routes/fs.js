@@ -404,8 +404,8 @@ router.post("/utimes", async (req, res) => {
   try {
     await fs.promises.utimes(
       resolved,
-      req.body.atime / 1000,
-      req.body.mtime / 1000,
+      req.body.atime,
+      req.body.mtime,
     );
 
     invalidateBootstrap(req);

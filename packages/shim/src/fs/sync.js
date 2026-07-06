@@ -344,7 +344,7 @@ export function createFsSync(metadataCache, contentCache, transport) {
       const meta = metadataCache.get(resolved);
 
       if (meta) {
-        meta.mtime = typeof mtime === "number" ? mtime : mtime.getTime();
+        meta.mtime = typeof mtime === "number" ? mtime * 1000 : mtime.getTime();
         metadataCache.set(resolved, meta);
       }
 

@@ -277,7 +277,7 @@ export function createFsPromises(metadataCache, contentCache, transport) {
       await transport.utimes(resolved, atime, mtime);
       const meta = metadataCache.get(resolved);
       if (meta) {
-        meta.mtime = typeof mtime === "number" ? mtime : mtime.getTime();
+        meta.mtime = typeof mtime === "number" ? mtime * 1000 : mtime.getTime();
         metadataCache.set(resolved, meta);
       }
     },
